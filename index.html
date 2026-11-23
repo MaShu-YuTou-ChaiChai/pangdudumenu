@@ -1992,6 +1992,7 @@ html body .hdept-control .dept-word strong{color:#425e38!important;font-size:14p
       ],
       "金門雞腿丸": [
         { category: "經典飯盒", items: [
+          { name: "蒲燒鮮魚+鹹酥雞塊便當", price: 120, optType: "xiangyuan_rice" },
           { name: "秘醬大雞排飯", price: 110, optType: "xiangyuan_rice" },
           { name: "蔥爆牛肉飯", price: 110, optType: "xiangyuan_rice" },
           { name: "蒜泥白肉飯", price: 110, optType: "xiangyuan_rice" },
@@ -4048,6 +4049,33 @@ html body .hdept-control .dept-word strong{color:#425e38!important;font-size:14p
       return orderList;
     }
 
+    // V41_2：後台同品項排序：正常餐點 → 半飯 → 不飯 → 其他備註。
+    // 先比對完整菜名，避免菜名本身含括號時被截斷。
+    function adminMealSortKeyV412(label, menuOrder) {
+      const text = String(label || '').trim();
+      const names = [...menuOrder].sort((a,b) => b.length - a.length);
+      const name = names.find(n => text === n || text.startsWith(n + '(') || text.startsWith(n + '（')) || '';
+      const rank = name ? menuOrder.indexOf(name) : 9999;
+      const tail = name ? text.slice(name.length).trim() : text;
+      const remark = tail.replace(/^[（(]\s*/, '').replace(/\s*[）)]$/, '').trim();
+      const tokens = remark.split(/[、，,;；\/\s]+/).map(s=>s.trim()).filter(Boolean);
+      const hasHalf = tokens.some(t => t === '半飯' || t === '勾選半飯');
+      const hasNone = tokens.some(t => t === '不飯' || t === '勾選不飯');
+      // 只有半飯／不飯的備註視為標準飯量；其餘選項排在「其他」。
+      const other = tokens.some(t => !['半飯','不飯','勾選半飯','勾選不飯','正常','正常飯'].includes(t));
+      const variant = !remark || /^(正常|正常飯)$/.test(remark) ? 0
+        : other || (hasHalf && hasNone) ? 3
+        : hasHalf ? 1 : hasNone ? 2 : 3;
+      return {rank, variant, name, text};
+    }
+
+    function compareAdminMealsV412(a, b, menuOrder) {
+      const x = adminMealSortKeyV412(a, menuOrder);
+      const y = adminMealSortKeyV412(b, menuOrder);
+      return x.rank - y.rank || x.name.localeCompare(y.name, 'zh-TW')
+        || x.variant - y.variant || x.text.localeCompare(y.text, 'zh-TW');
+    }
+
     // Group identical meal/add-on combinations together, ordered beside the plain meal.
     function buildEightPackingText(orders, title) {
       const number = value => { const n = Number(value); return Number.isFinite(n) ? n : 0; };
@@ -4174,16 +4202,9 @@ html body .hdept-control .dept-word strong{color:#425e38!important;font-size:14p
       });
 
       const storeOrderList = getStoreMenuOrder(store);
-      // V40_8：菜名本身可能包含括號，例如「銷魂雞飯(含一顆蛋)」。
-      // 不可用 split('(') 截斷菜名，否則所有變體都會被誤判為未收錄品項。
-      const menuRank = key => {
-        const idx = storeOrderList.findIndex(name =>
-          key === name || key.startsWith(name + '(') || key.startsWith(name + '（')
-        );
-        return idx < 0 ? 9999 : idx;
-      };
-      const sortedKeys = Object.keys(quickSummary).sort((a, b) =>
-        menuRank(a) - menuRank(b) || a.localeCompare(b, 'zh-TW')
+      // V41_2：先依完整品項菜單順序，再排正常／半飯／不飯／其他。
+      const sortedKeys = Object.keys(quickSummary).sort((a,b) =>
+        compareAdminMealsV412(a,b,storeOrderList)
       );
 
       const batchTag = targetBatch === 'all' ? '全單彙整' : `第 ${targetBatch} 單`;
@@ -4259,11 +4280,9 @@ html body .hdept-control .dept-word strong{color:#425e38!important;font-size:14p
         });
       });
       const menuOrder = getStoreMenuOrder(store);
-      const sortedItems = Array.from(itemSummary.entries()).sort((a, b) => {
-        const nameA = a[0].split(' (')[0], nameB = b[0].split(' (')[0];
-        const posA = menuOrder.indexOf(nameA), posB = menuOrder.indexOf(nameB);
-        return (posA < 0 ? 9999 : posA) - (posB < 0 ? 9999 : posB);
-      });
+      const sortedItems = Array.from(itemSummary.entries()).sort((a,b) =>
+        compareAdminMealsV412(a[0], b[0], menuOrder)
+      );
       const quantity = sortedItems.reduce((sum, [,qty]) => sum + qty, 0);
       lineText.push('', '【項目總數量】');
       sortedItems.forEach(([item, qty]) => lineText.push(`${item}：${qty} 份`));
