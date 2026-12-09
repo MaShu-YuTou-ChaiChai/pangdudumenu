@@ -2162,11 +2162,6 @@ html body .hdept-control .dept-word strong{color:#425e38!important;font-size:14p
           { name: "糖醋咕咾肉", price: 65 },
           { name: "控肉", price: 65 }
         ]},
-        { category: "飲品", items: [
-          { name: "麥茶", price: 30 },
-          { name: "冬瓜茶", price: 30 },
-          { name: "台灣冷泡茶", price: 45 }
-        ]},
         { category: "加點", items: [
           { name: "滷蛋", price: 10 },
           { name: "紅藜飯", price: 15 }
@@ -4082,6 +4077,30 @@ html body .hdept-control .dept-word strong{color:#425e38!important;font-size:14p
         || x.variant - y.variant || x.text.localeCompare(y.text, 'zh-TW');
     }
 
+    // V41_9：後台試算與 LINE 項目總數量共用同一份分組、排序結果。
+    // 使用原始品項名稱與備註組合，避免前後空白及括號差異導致排序不一致。
+    function getAdminSortedItemSummaryV419(orders, store) {
+      const groups = new Map();
+      const menuOrder = getStoreMenuOrder(store);
+      (orders || []).forEach(order => {
+        (Array.isArray(order.items) ? order.items : []).forEach(item => {
+          const name = String(item.name || '').trim();
+          const remark = String(item.remark || '').trim();
+          const qty = Number(item.qty) || 0;
+          if (!name || qty <= 0) return;
+          const key = JSON.stringify([name, remark]);
+          if (!groups.has(key)) groups.set(key, {name, remark, qty: 0});
+          groups.get(key).qty += qty;
+        });
+      });
+      return [...groups.values()]
+        .sort((a,b) => compareAdminMealsV412(
+          a.name + (a.remark ? `（${a.remark}）` : ''),
+          b.name + (b.remark ? `（${b.remark}）` : ''),
+          menuOrder
+        ));
+    }
+
     // Group identical meal/add-on combinations together, ordered beside the plain meal.
     function buildEightPackingText(orders, title) {
       const number = value => { const n = Number(value); return Number.isFinite(n) ? n : 0; };
@@ -4194,29 +4213,16 @@ html body .hdept-control .dept-word strong{color:#425e38!important;font-size:14p
         return;
       }
 
-      let quickSummary = {};
       let totalAmount = 0;
-      let totalItemsCount = 0;
-
-      eventOrders.forEach(o => {
-        totalAmount += o.total;
-        o.items.forEach(i => {
-          let key = i.name + (i.remark ? `(${i.remark})` : '');
-          quickSummary[key] = (quickSummary[key] || 0) + i.qty;
-          totalItemsCount += i.qty;
-        });
-      });
-
-      const storeOrderList = getStoreMenuOrder(store);
-      // V41_2：先依完整品項菜單順序，再排正常／半飯／不飯／其他。
-      const sortedKeys = Object.keys(quickSummary).sort((a,b) =>
-        compareAdminMealsV412(a,b,storeOrderList)
-      );
+      eventOrders.forEach(o => { totalAmount += Number(o.total) || 0; });
+      const sortedItems = getAdminSortedItemSummaryV419(eventOrders, store);
+      const totalItemsCount = sortedItems.reduce((sum, row) => sum + row.qty, 0);
 
       const batchTag = targetBatch === 'all' ? '全單彙整' : `第 ${targetBatch} 單`;
       let summaryHtml = `<div style="font-weight:bold; color:#0369a1; margin-bottom:2px;">📋【${batchTag}試算結果】</div>`;
-      sortedKeys.forEach(item => {
-        summaryHtml += `• ${escapeHTML(item)}：<b>${quickSummary[item]}</b> 份<br>`;
+      sortedItems.forEach(row => {
+        const label = row.name + (row.remark ? `(${row.remark})` : '');
+        summaryHtml += `• ${escapeHTML(label)}：<b>${row.qty}</b> 份<br>`;
       });
 
       summaryHtml += `<div style="margin-top:6px; font-weight:bold; color:#15803d; border-top:1px dashed #bbf7d0; padding-top:4px;">
@@ -4271,7 +4277,6 @@ html body .hdept-control .dept-word strong{color:#425e38!important;font-size:14p
         }).catch(() => alert('複製失敗，請檢查瀏覽器剪貼簿權限。'));
         return;
       }
-      const itemSummary = new Map();
       let grandTotal = 0;
       const lineText = [`${formatEventDate(date)} ${store}｜${titleTag}`, '', '姓名｜金額｜項目'];
       const numeric = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -4280,18 +4285,16 @@ html body .hdept-control .dept-word strong{color:#425e38!important;font-size:14p
         const items = Array.isArray(o.items) ? o.items : [];
         const details = items.map(i => `${i.name}×${numeric(i.qty)}${i.remark ? ' ('+i.remark+')' : ''}`).join('、');
         lineText.push(`${o.name}｜$${numeric(o.total)}｜${details}`);
-        items.forEach(i => {
-          const key = i.name + (i.remark ? ` (${i.remark})` : '');
-          itemSummary.set(key, (itemSummary.get(key) || 0) + numeric(i.qty));
-        });
+
       });
-      const menuOrder = getStoreMenuOrder(store);
-      const sortedItems = Array.from(itemSummary.entries()).sort((a,b) =>
-        compareAdminMealsV412(a[0], b[0], menuOrder)
-      );
-      const quantity = sortedItems.reduce((sum, [,qty]) => sum + qty, 0);
+      // 與上方「試算結果」完全相同的分組及排序來源。
+      const sortedItems = getAdminSortedItemSummaryV419(activeOrders, store);
+      const quantity = sortedItems.reduce((sum, row) => sum + row.qty, 0);
       lineText.push('', '【項目總數量】');
-      sortedItems.forEach(([item, qty]) => lineText.push(`${item}：${qty} 份`));
+      sortedItems.forEach(row => {
+        const label = row.name + (row.remark ? `(${row.remark})` : '');
+        lineText.push(`${label}：${row.qty} 份`);
+      });
       lineText.push(`合計：${quantity} 份`, `總金額：$${grandTotal.toLocaleString('zh-TW')}`);
       const text = lineText.join('\n');
       navigator.clipboard.writeText(text).then(() => {
