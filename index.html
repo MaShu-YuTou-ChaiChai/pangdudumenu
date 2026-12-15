@@ -6959,7 +6959,7 @@ function getChristmasCapabilities() {
 const snowGameLocalPreview = location.protocol === 'file:';
 const snowGameEnd = Date.parse('2026-12-24T11:00:00+08:00');
 const snowGameSchedule = [
-  { label: '平日', ranges: [[360, 480], [600, 620], [1020, 1440]] },
+  { label: '平日', ranges: [[360, 480], [600, 620], [720, 780], [900, 920], [1020, 1440]] },
   { label: '假日', ranges: [[360, 1440]] }
 ];
 function snowGameIsOpen(timestamp = Date.now()) {
