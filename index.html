@@ -7104,6 +7104,7 @@ function snowGameIsOpen(timestamp = Date.now()) {
           close(false);
           begin();
         });
+        addText(copy, 'p', '噓……雪夜郵局有幾份神秘小禮物，正等著送出。闖完最後一關，小企鵝就會悄悄告訴你，怎麼讓其中一份寄到你手上。', 'snow-story-riddle');
         copy.append(challenge, hours);
       } else {
         addText(copy, 'h2', chapter.title);
