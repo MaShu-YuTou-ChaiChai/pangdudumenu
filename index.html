@@ -6617,27 +6617,7 @@ body :is(.christmas-bell-greeting,#christmasPawNote,#christmasGiftCard) { visibi
 <meta name="christmas-feedback-api" content="https://script.google.com/macros/s/AKfycbyOa1ZoRoqgDOx01rjInrflz0xLKWH6s7_f4pK8c91hyLdpiHho0ey6Lq0vpPKhAWIDqQ/exec">
 <script id="christmas-quick-connection">
 const christmasFeedbackEndpoint = document.querySelector('meta[name="christmas-feedback-api"]').content.trim();
-let christmasCapabilityPromise;
-function getChristmasCapabilities() {
-  if (christmasCapabilityPromise) return christmasCapabilityPromise;
-  christmasCapabilityPromise = (async () => {
-    if (!christmasFeedbackEndpoint) return null;
-    const url = new URL(christmasFeedbackEndpoint);
-    url.searchParams.set('action', 'christmasPrizeStatus');
-    try {
-      const response = await fetch(url, {cache:'no-store', signal:AbortSignal.timeout(10000)});
-      const data = await response.json();
-      return response.ok && data.status === 'success' ? data : null;
-    } catch {
-      return null;
-    }
-  })();
-  const pending = christmasCapabilityPromise;
-  pending.then(data => {
-    if (!data && christmasCapabilityPromise === pending) christmasCapabilityPromise = undefined;
-  });
-  return pending;
-}
+
 </script>
 <script id="shiba-feedback-js">
 (function(){'use strict';
@@ -7120,7 +7100,6 @@ function snowGameIsOpen(timestamp = Date.now()) {
           close(false);
           begin();
         });
-        addText(copy, 'p', '噓……雪夜郵局有幾份神秘小禮物，正等著送出。闖完最後一關，小企鵝就會悄悄告訴你，怎麼讓其中一份寄到你手上。', 'snow-story-riddle');
         copy.append(hours);
         introScroll = document.createElement('div');
         introScroll.className = 'snow-intro-scroll';
@@ -7913,7 +7892,7 @@ function snowGameIsOpen(timestamp = Date.now()) {
       event.stopImmediatePropagation();
       if (dialog.open) return;
       if (index === 0 && !snowGameLocalPreview && Date.now() >= snowGameEnd) {
-        document.dispatchEvent(new Event('snow-post-show-winners'));
+        document.dispatchEvent(new Event('snow-post-show-leaderboard'));
         return;
       }
       const finalIndex = levels.length - 1;
@@ -7972,21 +7951,21 @@ function snowGameIsOpen(timestamp = Date.now()) {
 })();
 </script>
 <dialog id="christmasWinners" aria-labelledby="christmasWinnersTitle" style="width:min(92vw,460px);max-height:86dvh;margin:auto;padding:18px;border:1px solid #c3a777;border-radius:14px;background:#152638;color:#fff1d3">
-  <h2 id="christmasWinnersTitle">雪夜郵局・獲獎公告</h2>
-  <p>活動已於 12/24 上午 11:00 截止。以下公布通關獎及參加獎得主的姓名與部門。</p>
+  <h2 id="christmasWinnersTitle">雪夜郵局・通關排行榜</h2>
+  <p>依完成全部關卡的先後順序排列。</p>
   <div id="christmasWinnersResults" role="status" style="margin:14px 0;line-height:1.6"></div>
   <form method="dialog"><button class="snow-story-start" type="submit">關閉</button></form>
 </dialog>
 <dialog id="christmasPrizeEntry" aria-labelledby="christmasPrizeEntryTitle">
-  <button type="button" data-close class="snow-story-start" aria-label="關閉領獎登記">關閉</button>
-  <h2 id="christmasPrizeEntryTitle">登記通關獎</h2>
+  <button type="button" data-close class="snow-story-start" aria-label="關閉通關登記">關閉</button>
+  <h2 id="christmasPrizeEntryTitle">通關登記</h2>
   <form>
-    <p>請填寫本人姓名與部門。若獲獎，姓名與部門將顯示於企鵝入口的獲獎公告。</p>
+    <p>請填寫本人姓名與部門。完成登記後，姓名與部門會顯示於企鵝入口的通關排行榜。</p>
     <label for="christmasPrizeName">姓名</label>
     <input id="christmasPrizeName" name="name" required maxlength="60" autocomplete="name">
     <label for="christmasPrizeDepartment">部門</label>
     <select id="christmasPrizeDepartment" name="department" required></select>
-    <button type="submit" class="snow-story-start">送出領獎登記</button>
+    <button type="submit" class="snow-story-start">送出通關登記</button>
     <p role="status"></p>
   </form>
 </dialog>
@@ -8014,212 +7993,125 @@ function snowGameIsOpen(timestamp = Date.now()) {
 }
 #christmasPrizeToast[hidden] { display: none; }
 </style>
-<script id="christmas-prize-script">
+<script id="christmas-completion-script">
 (() => {
-  const winnersDialog = document.getElementById('christmasWinners');
-  const winnersResults = document.getElementById('christmasWinnersResults');
+  const board = document.getElementById('christmasWinners');
+  const boardResults = document.getElementById('christmasWinnersResults');
   const entry = document.getElementById('christmasPrizeEntry');
   const form = entry.querySelector('form');
-  const send = form.querySelector('[type="submit"]');
   const status = form.querySelector('[role="status"]');
-  const close = entry.querySelector('[data-close]');
-  const toast = document.getElementById('christmasPrizeToast');
+  const send = form.querySelector('[type="submit"]');
   const options = document.getElementById('sfDept').options;
   form.elements.department.append(...Array.from(options, option => option.cloneNode(true)));
-  const playerKey = 'christmas-2026-prize-player';
-  let result, issuing, timer, refreshCard;
-
-  function playerId() {
-    let id = localStorage.getItem(playerKey);
-    if (!id) {
-      id = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
-      localStorage.setItem(playerKey, id);
-    }
-    return id;
-  }
-
-  async function request(action, fields = {}) {
-    const ready = await getChristmasCapabilities();
-    if (!ready || ready.testFeedback || ready.mode === 'staging' || ready.mode === 'quick-test' || ready.prizesOnly !== true || (ready.limit !== 8 || ready.drawLimit !== 4)) {
-      throw new Error('目前無法確認前 8 名通關獎及 4 名參加獎設定，請稍後再試。');
-    }
-    const response = await fetch(christmasFeedbackEndpoint, {
-      method:'POST', headers:{'Content-Type':'text/plain;charset=UTF-8'},
-      body:JSON.stringify({action, player:playerId(), ...fields}),
-      signal:AbortSignal.timeout(16000)
-    });
-    const data = await response.json();
-    if (!response.ok || data.status !== 'success') throw new Error(data.message || '後端未確認資料');
-    return data;
-  }
-
-  const drawAt = snowGameEnd;
-  function claimCode() {
-    if (result && (result.code || (Date.now() < drawAt && result.drawCode))) return Promise.resolve(result);
-    if (!issuing) {
-      issuing = request('completeChristmasGame').then(data => {
-        result = data;
-        return data;
-      }).finally(() => { issuing = null; });
-    }
-    return issuing;
-  }
-
-  function add(parent, tag, value, cls) {
+  let completion, receipt;
+  function add(parent, tag, value) {
     const node = document.createElement(tag);
-    if (cls) node.className = cls;
     node.textContent = value;
     parent.append(node);
     return node;
   }
-
-  function action(parent, label, handler) {
-    const button = add(parent, 'button', label, 'snow-story-start');
-    button.type = 'button';
-    button.onclick = handler;
-    return button;
+  function button(parent, label, run) {
+    const node = add(parent, 'button', label);
+    node.type = 'button';
+    node.className = 'snow-story-start';
+    node.onclick = run;
   }
-
-  function enterPrize(data, isDraw) {
-    entry.querySelector('h2').textContent = isDraw ? '參加獎抽籤登記' : '登記通關獎';
-    status.textContent = '';
-    entry.showModal();
-  }
-
-  async function publishDrawAnnouncement() {
-    if (Date.now() < drawAt || snowGameLocalPreview) return;
-    if (!winnersDialog.open) winnersDialog.showModal();
-    winnersResults.textContent = '正在查詢獲獎結果…';
-    try {
-      const ready = await getChristmasCapabilities();
-      if (!ready || ready.limit !== 8 || ready.drawLimit !== 4 || ready.testFeedback) throw new Error();
-      const url = new URL(christmasFeedbackEndpoint);
-      url.searchParams.set('action','christmasLotteryStatus');
-      const response = await fetch(url, {cache:'no-store',signal:AbortSignal.timeout(10000)});
-      const data = await response.json();
-      if (!response.ok || data.status !== 'success' || !Array.isArray(data.winners) ||
-          !Array.isArray(data.fastWinners) || !data.winners.every(award => award && typeof award.name === 'string') ||
-          !data.fastWinners.every(award => award && typeof award.name === 'string')) throw new Error();
-      winnersResults.replaceChildren();
-      add(winnersResults, 'h3', '通關獎・前 8 名');
-      if (data.fastWinners.length) {
-        const list = add(winnersResults, 'ul', '');
-        for (const award of data.fastWinners) {
-          const identity = award.name && award.department ? award.name + '（' + award.department + '）' : '尚未完成領獎登記';
-          add(list, 'li', '第 ' + award.rank + ' 名　' + identity);
-        }
-      } else add(winnersResults, 'p', '本次無通關獎得主。');
-      add(winnersResults, 'h3', '參加獎・抽籤結果');
-      if (data.winners.length) {
-        const list = add(winnersResults, 'ul', '');
-        for (const award of data.winners) add(list, 'li', award.name + '（' + award.department + '）');
-      } else add(winnersResults, 'p', '本次無有效抽籤登記。');
-      add(winnersResults, 'p', '獲獎同仁請於 12/24 中午 12:00 由本人領取。');
-    } catch {
-      winnersResults.textContent = '目前無法載入結果，請稍後再試。';
-      action(winnersResults, '重新查詢', publishDrawAnnouncement);
+  function playerId() {
+    const key = 'christmas-2026-prize-player';
+    let value = localStorage.getItem(key);
+    if (!value) {
+      value = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2,'0')).join('');
+      localStorage.setItem(key, value);
     }
+    return value;
   }
-  document.addEventListener('snow-post-show-winners', publishDrawAnnouncement);
-
-  async function showPrize(section) {
-    section.replaceChildren();
-    add(section, 'p', '正在確認通關獎名額…');
+  async function request(action, fields) {
+    const url = new URL(christmasFeedbackEndpoint);
+    const options = {cache:'no-store', signal:AbortSignal.timeout(15000)};
+    if (fields) {
+      options.method = 'POST';
+      options.headers = {'Content-Type':'text/plain;charset=UTF-8'};
+      options.body = JSON.stringify({action, player:playerId(), ...fields});
+    } else url.searchParams.set('action', action);
+    const response = await fetch(url, options);
+    const data = await response.json();
+    if (!response.ok || data.status !== 'success') throw new Error(data.message || '資料尚未送達，請再試一次。');
+    return data;
+  }
+  function record() {
+    if (!completion) completion = request('recordChristmasCompletion', {}).catch(error => {
+      completion = undefined;
+      throw error;
+    });
+    return completion;
+  }
+  async function showBoard() {
+    if (!board.open) board.showModal();
+    boardResults.textContent = '讀取通關排行榜中…';
     try {
-      const data = await claimCode();
-      section.replaceChildren();
-      if (!data.code) {
-        if (!data.full) {
-          add(section, 'p', '通關獎活動發號已結束。');
-          return;
-        }
-        add(section, 'h3', '恭喜通關！前 8 名通關獎已額滿');
-        add(section, 'p', '參加獎共 4 名，12/24 上午 11:00 截止。截止後點企鵝查看結果。');
-        if (data.closed) {
-          if (data.drawRegistered) add(section, 'p', data.drawWon ? '恭喜抽中參加獎！' : '已公布抽籤結果，請點企鵝查看。');
-          else add(section, 'p', '參加獎登記已截止。');
-          action(section, '查看獲獎公告', publishDrawAnnouncement);
-        } else if (data.drawRegistered) {
-          add(section, 'p', '已完成參加獎抽籤登記。截止後可點企鵝查看獲獎公告。');
-        } else if (data.drawCode) {
-          action(section, '登記參加獎抽籤', () => enterPrize(data, true));
-        }
-        return;
+      const {leaders} = await request('christmasCompletionLeaderboard');
+      boardResults.replaceChildren();
+      if (!leaders.length) add(boardResults, 'p', '目前還沒有通關登記。');
+      else {
+        const list = add(boardResults, 'ol', '');
+        for (const row of leaders) add(list, 'li', row.name + '（' + row.department + '）');
       }
-      add(section, 'h3', '恭喜！第 ' + data.rank + ' 名通關，已確認獲獎');
-      add(section, 'p', '獲得神秘小禮物（不用太期待😏）');
-      add(section, 'p', '你已獲通關獎，參加獎抽籤將不列入。');
-      if (data.claimRegistered) {
-        add(section, 'p', '領獎資料已登記。', 'snow-claim-registered');
-        return;
-      }
-      add(section, 'p', '請填寫姓名與部門，完成領獎登記。');
-      action(section, '填寫領獎資料', () => enterPrize(data, false));
     } catch (error) {
-      section.replaceChildren();
-      add(section, 'p', error.message);
-      action(section, '重新確認', () => showPrize(section));
+      boardResults.textContent = error.message;
+      button(boardResults, '重新查詢', showBoard);
     }
   }
-
-  close.onclick = () => { if (!send.disabled) entry.close(); };
+  async function showReceipt() {
+    const panel = receipt;
+    panel.textContent = '確認通關紀錄中…';
+    try {
+      const data = await record();
+      panel.replaceChildren();
+      if (data.registered) add(panel, 'p', '通關資料已登記。');
+      else button(panel, '填寫通關登記', () => {
+        status.textContent = '';
+        entry.showModal();
+      });
+    } catch (error) {
+      panel.textContent = error.message;
+      button(panel, '重新確認', showReceipt);
+    }
+    button(panel, '查看通關排行榜', showBoard);
+  }
+  entry.querySelector('[data-close]').onclick = () => { if (!send.disabled) entry.close(); };
   entry.addEventListener('cancel', event => { if (send.disabled) event.preventDefault(); });
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (send.disabled || !result) return;
-    const isDraw = !result.code;
-    if (isDraw ? !result.drawCode || result.drawRegistered : result.claimRegistered) return;
-    const name = form.elements.name.value.trim();
-    const department = form.elements.department.value;
-    if (!name || !department) { status.textContent = '請填姓名並選擇部門。'; return; }
-    send.disabled = close.disabled = true;
-    status.textContent = '正在送出…';
+    if (send.disabled) return;
+    send.disabled = true;
+    status.textContent = '送出中…';
     try {
-      await request(isDraw ? 'registerChristmasDraw' : 'claimChristmasGamePrize',
-        {code:isDraw ? result.drawCode : result.code, name, department});
-      if (isDraw) result.drawRegistered = true;
-      else result.claimRegistered = true;
+      await request('registerChristmasCompletion', {
+        name:form.elements.name.value.trim(),
+        department:form.elements.department.value
+      });
+      completion = Promise.resolve({registered:true});
       entry.close();
-      if (refreshCard) refreshCard();
-      clearTimeout(timer);
-      toast.hidden = false;
-      toast.textContent = isDraw ? '✓ 已登記參加獎抽籤' : '✓ 領獎資料已成功登記';
-      timer = setTimeout(() => { toast.hidden = true; toast.textContent = ''; }, 4000);
-    } catch (error) {
-      status.textContent = error.message;
-    } finally {
-      send.disabled = close.disabled = false;
-    }
+      await showReceipt();
+    } catch (error) { status.textContent = error.message; }
+    finally { send.disabled = false; }
   });
-
   document.addEventListener('snow-post-final-win', () => {
-    if (!snowGameLocalPreview) claimCode().catch(() => {});
+    if (!snowGameLocalPreview) record().catch(() => {});
   });
+  document.addEventListener('snow-post-show-leaderboard', showBoard);
   document.addEventListener('snow-post-card-ready', ({detail}) => {
-    const {index, begin, copy} = detail;
-    if (index !== 4 || begin) return;
-    const rules = add(copy, 'section', '', 'snow-hours-note');
-    add(rules, 'h3', '雪夜郵局・聖誕獎勵');
-    add(rules, 'p', '恭喜完成全部關卡！雪夜郵局還準備了神秘小禮物。');
-    add(rules, 'h4', '最快通關獎｜前 8 名');
-    add(rules, 'p', '依完成全部關卡的先後順序，最先通關的 8 位同仁，各可獲得一份神秘小禮物。畫面會顯示你的通關名次，請填寫姓名與部門，完成領獎登記。');
-    add(rules, 'h4', '參加獎｜抽出 4 名');
-    add(rules, 'p', '前 8 名額滿後，完成全部關卡的同仁可登記參加抽籤。請在通關畫面填寫姓名與部門並送出，才算完成登記。每人限登記一次，前 8 名通關獎得主不列入抽籤。系統會從符合資格的登記者中抽出 4 位，每位同樣可獲得一份神秘小禮物。');
-    add(rules, 'h4', '截止時間與獲獎公告');
-    add(rules, 'p', '活動與參加獎登記於 12/24 上午 11:00（台灣時間）截止。截止後，回到點餐首頁下方點擊企鵝，原本的遊戲入口會切換成獲獎公告。系統會自動抽籤。公告會列出前 8 名通關獎的名次、姓名與部門，以及 4 名參加獎得主的姓名與部門。');
-    add(rules, 'h4', '領取方式');
-    add(rules, 'p', '請本人遊玩及登記。兩種獎項均於 12/24 中午 12:00 由獲獎者本人領取。');
+    if (detail.index !== 4 || detail.begin) return;
+    add(detail.copy, 'h3', '恭喜完成雪夜郵局全部關卡！');
     if (snowGameLocalPreview) {
-      add(copy, 'p', '本機試玩已通關。活動領獎請使用線上版。', 'snow-activity-rules');
-      action(copy, '再次挑戰五關', () => document.dispatchEvent(new Event('snow-post-restart-run')));
-      return;
+      add(detail.copy, 'p', '請從正式網站登記通關。');
+    } else {
+      receipt = add(detail.copy, 'section', '');
+      receipt.className = 'snow-prize-receipt';
+      receipt.setAttribute('aria-live','polite');
+      showReceipt();
     }
-    const section = add(copy, 'section', '', 'snow-prize-receipt');
-    section.setAttribute('aria-live', 'polite');
-    refreshCard = () => { if (section.isConnected) showPrize(section); };
-    showPrize(section);
-    add(copy, 'p', '噓！這是你和小企鵝的小祕密。先別告訴其他同事，讓他們也有機會自己發現這份驚喜。', 'snow-secret-note');
-    action(copy, '再次挑戰五關', () => document.dispatchEvent(new Event('snow-post-restart-run')));
+    button(detail.copy, '再次挑戰五關', () => document.dispatchEvent(new Event('snow-post-restart-run')));
   });
 })();
 </script>
