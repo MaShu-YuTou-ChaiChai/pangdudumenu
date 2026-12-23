@@ -6185,9 +6185,16 @@ body :is(.christmas-bell-greeting,#christmasPawNote,#christmasGiftCard) { visibi
             meal.notes.set(note, (meal.notes.get(note) || 0) + qty);
         }
         for (const [name, meal] of meals) {
-          const notes = [...meal.notes].map(([note, qty]) => `${qty}個${escapeHTML(note)}`);
-          const detail = notes.length ? '（內有' + notes.join('、') + '）' : '';
-          summaryHtml += `• ${escapeHTML(name)}：<b>${meal.qty}</b> 份${detail}<br>`;
+          const notes = [...meal.notes];
+          let detail = '';
+          if (notes.length === 1 && notes[0][1] === meal.qty) {
+            detail = '（' + escapeHTML(notes[0][0]) + '）';
+          } else if (notes.length) {
+            const partial = notes.reduce((sum, [, qty]) => sum + qty, 0) < meal.qty;
+            const counts = notes.map(([note, qty]) => `${qty}個${escapeHTML(note)}`);
+            detail = '（' + (partial ? '內有' : '') + counts.join('，') + '）';
+          }
+          summaryHtml += `• ${escapeHTML(name)} <b>${meal.qty}</b>個${detail}<br>`;
         }
       } else {
         sortedItems.forEach(row => {
