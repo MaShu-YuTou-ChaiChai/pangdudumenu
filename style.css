@@ -1,4 +1,4 @@
-/* V61 海風正式站｜修改配色請搜尋 --sea-。
+/* V21 海風｜修改配色請搜尋 --sea-。
    :where() 讓元件按檔案順序套用樣式。列印與畫面共用基礎設定。
    data-ui 對應 index.html 的固定區塊和動態產生的餐點、訂單。
    --art- 圖片來源由 images.js 提供。 */
@@ -8297,3 +8297,9 @@
     }
 }
 }
+
+[data-state="warning"]{color:#b45309}
+
+[data-state="idle"]{color:#475569}
+
+[data-state="ready"]{color:#15803d}

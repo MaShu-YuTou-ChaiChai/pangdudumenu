@@ -8,58 +8,17 @@
   
   <link rel="stylesheet" href="style.css">
   <script defer src="images.js"></script>
-  <link rel="icon" type="image/png" sizes="128x128" data-art="favicon">
 
-<meta name="description" content="柴犬與虎斑貓陪你享用午餐。公旭／群旭點餐平台。"><meta property="og:title" content="公旭／群旭點餐平台"><meta property="og:description" content="選擇日期與店家，輕鬆完成每日點餐。"><meta property="og:type" content="website">
+
+<meta name="description" content="公旭／群旭點餐平台。"><meta property="og:title" content="公旭／群旭點餐平台"><meta property="og:description" content="選擇日期與店家，輕鬆完成每日點餐。"><meta property="og:type" content="website">
 
 </head>
 <body id="cafeRoot"><div id="fixedGarden" aria-hidden="true"></div>
 
-  <div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite"><div class="waitSign"><img id="shop49" data-art="loading" alt=""><div class="waitMessage">雲端資料同步中，請稍候…</div></div></div>
+  <div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite">雲端資料同步中，請稍候…</div>
 
   <!-- V20 視覺限定：頂端插畫橫幅；不影響 V19 讀寫 -->
-  <section id="dayShow" class="clover-banner modern-image-banner banner-image-only" aria-label="公旭／群旭點餐平台"><picture class="sea-header"><img draggable="false" class="showing shop-banner" data-art="header-1" alt="公旭／群旭點餐平台，柴犬店長在木窗迎賓，銀灰虎斑貓和牠一起探出窗台"></picture><picture class="sea-header"><img draggable="false" aria-hidden="true" class="shop-banner" alt="公旭／群旭點餐平台，橘子到貨" data-art="header-2"></picture><picture class="sea-header"><img draggable="false" aria-hidden="true" class="shop-banner" alt="公旭／群旭點餐平台，港邊玩球" data-art="header-3"></picture><nav id="dayDots" aria-label="店長的一天"></nav></section><script>
-function setupCarousel(boxId, dotsId, labels) {
-const box=document.getElementById(boxId),imgs=[...box.querySelectorAll('img')],bar=document.getElementById(dotsId);
-let index=0,timer,start,visible=false;
-const dots=labels.map((name,i)=>{
- const d=document.createElement('button');d.type='button';d.setAttribute('aria-label',name);
- d.onclick=()=>show(i);bar.append(d);return d;
-});
-function schedule(){
- clearTimeout(timer);
- if(visible&&!start&&!document.hidden)timer=setTimeout(()=>show(index+1),3000);
-}
-function show(n){
- index=(n+imgs.length)%imgs.length;
- imgs.forEach((img,i)=>{
- img.classList.toggle('showing',i===index);
- img.setAttribute('aria-hidden',String(i!==index));
- dots[i].setAttribute('aria-current',String(i===index));
- });schedule();
-}
-box.onpointerdown=e=>{
- if(bar.contains(e.target)||!e.isPrimary||e.button!==0)return;
- start=e;box.setPointerCapture(e.pointerId);schedule();
-};
-box.onlostpointercapture=box.onpointercancel=e=>{
- if(start?.pointerId===e.pointerId){start=null;schedule()}
-};
-box.onpointerup=e=>{
- if(start?.pointerId!==e.pointerId)return;
- const dx=e.clientX-start.clientX,dy=e.clientY-start.clientY;
- start=null;
- if(Math.abs(dx)>30&&Math.abs(dx)>Math.abs(dy)*1.25)show(index-Math.sign(dx));
- else schedule();
-};
-bar.onkeydown=e=>{
- if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();show(index+(e.key==='ArrowLeft'?-1:1));dots[index].focus()}
-};
-document.addEventListener('visibilitychange',schedule);
-show(0);
-new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule()}).observe(box);
-}
-setupCarousel('dayShow','dayDots',['看店迎客','橘子到貨','港邊玩球']);</script>
+  <section id="dayShow" class="clover-banner modern-image-banner banner-image-only" aria-label="公旭／群旭點餐平台"></section>
 
   <div class="header">
     <div class="header-left"><div id="v2020-tip" role="status"><span class="guide-clover" aria-hidden="true"></span><span class="guide-copy"><strong>請先選擇日期與店家</strong><small>從上方選單選擇用餐場次，即可開始點餐。</small></span></div>
@@ -74,16 +33,16 @@ setupCarousel('dayShow','dayDots',['看店迎客','橘子到貨','港邊玩球']
   </div>
 
   <div class="time-notice-bar" id="timeNoticeBar">
-    <span class="h24-deadline"><span class="h24-clock" aria-hidden="true"></span>每日點餐截止時間至上午 09:30，請及早完成點餐！</span>
-    <span class="countdown-badge" id="countdownTimer">⏳ 計算中...</span>
+    <span class="h24-deadline"><span class="h24-clock" aria-hidden="true"></span>每日 09:30 截止，請提早完成點餐！</span>
+    <span class="countdown-badge" id="countdownTimer">計算中...</span>
     <button type="button" id="shibaFeedbackOpen" aria-label="開啟意見箱" title="意見回饋"><span class="feedback-mark" aria-hidden="true"></span><span class="yt-feedback-label">意見回饋</span></button>
   </div>
 
-<div class="nav-tabs"><button class="tab-btn active yt-action-order" id="tabOrder" onclick="v2020OrderClick()"><img class="shopArt" data-art="order" alt="我要點餐，請先選擇日期與店家"></button><button class="tab-btn yt-action-query" id="tabCancel" onclick="switchTab('cancel')"><img class="shopArt" data-art="query" alt="查詢訂單，查詢或取消訂單"></button></div>
+<div class="nav-tabs"><button class="tab-btn active yt-action-order" id="tabOrder" onclick="v2020OrderClick()">我要點餐</button><button class="tab-btn yt-action-query" id="tabCancel" onclick="switchTab('cancel')">查詢訂單</button></div>
 
   <div class="container">
     <div id="pageRules">
-      <div class="card"><div class="announcement-frame"><h2 aria-label="公旭／群旭點餐平台與點餐須知"><svg aria-hidden="true" viewBox="0 0 360 87.21" xmlns="http://www.w3.org/2000/svg"><defs><image id="lane33" data-art="notice" width="360" height="120" opacity=".82"/></defs><svg class="streetArt" width="180" height="108"><use href="#lane33" transform="scale(.6904125)"/></svg><svg class="streetArt" x="180" width="180" height="108"><use href="#lane33" transform="translate(-68.5485 0) scale(.6904125)"/></svg><g transform="translate(34.65 0) scale(.8075)"><g text-anchor="middle" font-family="Kaiti TC,STKaiti,DFKai-SB,Noto Serif CJK TC,serif" font-weight="900"><text x="180" y="35" font-size="15" letter-spacing="1.2" fill="#8f4831">公旭／群旭點餐平台</text><text x="182" y="72" font-size="29.5" letter-spacing="3.8" fill="#164355" stroke="#164355" stroke-width=".4">點餐須知</text></g><g transform="translate(0 -10)" stroke="#a77137" fill="none"><path d="M82 34h15m166 0h15M112 94q32-5 59-1m18 0q27-4 59 1"/><path fill="#b87a40" d="M175 93l5-3 5 3-5 3z"/></g></g></svg></h2>
+      <div class="card"><div class="announcement-frame"><h2>點餐須知</h2>
         
         <div class="forest-rules-copy" data-ui="notice-copy">
           <p data-ui="notice-steps">① 選擇日期與店家 → ② 填姓名與部門 → ③ 選餐並確認送出</p>
@@ -97,10 +56,7 @@ setupCarousel('dayShow','dayDots',['看店迎客','橘子到貨','港邊玩球']
         </div>
 
         </div>
-        <section id="napShow" aria-label="好好吃飯，好好午休" class="modern-blessing-banner sea-footer">
-<img class="showing" alt="好好吃飯，好好午休，回店吃飯" data-art="footer-1"><img aria-hidden="true" data-art="footer-2" alt="好好吃飯，好好午休" loading="eager"><img aria-hidden="true" alt="廊下伸懶腰" data-art="footer-3"></section><nav id="napDots" aria-label="午休圖片切換"></nav>
-<script>
-setupCarousel('napShow','napDots',['回店吃飯','老店午後','廊下伸懶腰']);</script>
+        <section id="napShow" aria-label="午休橫幅" class="modern-blessing-banner sea-footer"></section><nav id="napDots" aria-label="午休圖片切換"></nav>
         </div>
         
       </div>
@@ -108,7 +64,7 @@ setupCarousel('napShow','napDots',['回店吃飯','老店午後','廊下伸懶�
 
     <div id="pageOrder" style="display: none;">
       <div class="card" id="userInfoCard">
-        <h2 class="profile-card-heading"><img alt="" width="46" height="46" data-ui="profile-icon" id="profileCat" data-art="profile"><span>基本資料<small>填好資料，方便取餐與查詢</small></span></h2>
+        <h2 class="profile-card-heading"><img alt="" width="46" height="46" data-ui="profile-icon" id="profileCat"><span>基本資料<small>填好資料，方便取餐與查詢</small></span></h2>
         <div class="form-group">
           <label>姓名或綽號 *</label>
           <input type="text" id="userName" placeholder="請輸入姓名或綽號">
@@ -151,7 +107,7 @@ setupCarousel('napShow','napDots',['回店吃飯','老店午後','廊下伸懶�
     <button class="btn-submit" id="btnSubmitOrder" disabled onclick="openConfirmModal()">確認送出點餐</button>
   </div>
 
-<button class="top-btn sea-top" aria-label="置頂，回到頁首" title="置頂" onclick="scrollToTop()"><span><img alt="" data-art="back-top"></span></button>
+<button class="top-btn sea-top" aria-label="置頂，回到頁首" title="置頂" onclick="scrollToTop()">置頂</button>
 
   <div class="modal" id="confirmModal">
     <div class="modal-content" data-ui="confirm-dialog">
@@ -262,9 +218,10 @@ setupCarousel('napShow','napDots',['回店吃飯','老店午後','廊下伸懶�
   <div id="printSection" style="display:none;"></div>
 
 <script>
-    // V61 海風正式站。點餐、查詢及列印共用部門順序。
+    // 點餐、查詢及列印共用部門順序。
     const departments = ["製造部門", "品檢部門", "品保部門", "倉儲部門", "管理部門", "工程部門", "研發部門", "生管部門", "會計部門", "業務部門", "採購部門"];
-    const departmentButtons = departments.map(name => `<button type="button" class="hdept-option" role="option" aria-selected="false" data-value="${name}"><span class="dept-painted-cat dept-photo" aria-hidden="true"></span><span class="dept-word"><strong>${name}</strong></span></button>`).join('');
+    
+    const departmentButtons = departments.map(name => `<button type="button" class="hdept-option" role="option" aria-selected="false" data-value="${name}"><span class="dept-word"><strong>${name}</strong></span></button>`).join('');
     for (const panel of document.querySelectorAll('.hdept-panel')) panel.innerHTML = departmentButtons;
 
     const API_URL = "https://script.google.com/macros/s/AKfycbzQ8lq7b9Zq9W-7RDlOA4rmJfjdymvMxCpNW3n_5kU36HGuN33Q46TIvkg7mOyQ_-jH/exec";
@@ -1726,13 +1683,13 @@ setupCarousel('napShow','napDots',['回店吃飯','老店午後','廊下伸懶�
         const curEv = globalActiveEvents.find(e => `${e.date}_${e.store}` === currentEventKey);
         
         if (curEv && !validEventDate(curEv.date)) {
-          timerEl.innerText = '⛔ 舊場次缺少年份，請管理員關閉後以完整日期重開';
+          timerEl.innerText = '舊場次缺少年份，請管理員關閉後以完整日期重開';
           if (submitBtn) { submitBtn.disabled = true; submitBtn.innerText = '🔒 場次日期待更新'; }
           return;
         }
 
         if (curEv && curEv.cutoffBatch >= 3) {
-          timerEl.innerText = '⛔ 今日點餐已完結 (已完成3單)';
+          timerEl.innerText = '今日點餐已完結 (已完成3單)';
           if (submitBtn) {
             submitBtn.disabled = true;
             submitBtn.innerText = '🔒 點餐已完結 (已滿3單)';
@@ -1741,7 +1698,7 @@ setupCarousel('napShow','napDots',['回店吃飯','老店午後','廊下伸懶�
         }
 
         if (curEv && curEv.alwaysOpen) {
-          timerEl.innerText = '🔓 全天開放點餐中';
+          timerEl.innerText = '全天開放點餐中';
           if (submitBtn && calculateGrandTotalValue() > 0) {
             submitBtn.disabled = false;
             submitBtn.innerText = '確認送出點餐';
@@ -1751,7 +1708,7 @@ setupCarousel('napShow','napDots',['回店吃飯','老店午後','廊下伸懶�
 
         const targetTime = getTargetCutoffTime();
         if (!targetTime) {
-          timerEl.innerText = '⏰ 09:30 截止點餐';
+          timerEl.innerText = '09:30 截止點餐';
           return;
         }
 
@@ -1759,7 +1716,7 @@ setupCarousel('napShow','napDots',['回店吃飯','老店午後','廊下伸懶�
         const diff = targetTime - now;
 
         if (diff <= 0) {
-          timerEl.innerText = '⛔ 今日點餐已截止';
+          timerEl.innerText = '今日點餐已截止';
           if (submitBtn) {
             submitBtn.disabled = true;
             submitBtn.innerText = '🔒 點餐時間已截止';
@@ -1771,9 +1728,9 @@ setupCarousel('napShow','napDots',['回店吃飯','老店午後','廊下伸懶�
           const secs = String(Math.floor((diff % (1000 * 60)) / 1000)).padStart(2, '0');
 
           if (days > 0) {
-            timerEl.innerText = `⏳ 距離截止剩餘 ${days}天 ${hrs}:${mins}:${secs}`;
+            timerEl.innerText = `距離截止剩餘 ${days}天 ${hrs}:${mins}:${secs}`;
           } else {
-            timerEl.innerText = `⏳ 距離截止剩餘 ${hrs}:${mins}:${secs}`;
+            timerEl.innerText = `距離截止剩餘 ${hrs}:${mins}:${secs}`;
           }
           
           if (submitBtn && calculateGrandTotalValue() > 0) {
@@ -1963,7 +1920,16 @@ setupCarousel('napShow','napDots',['回店吃飯','老店午後','廊下伸懶�
         document.getElementById('tabCancel').classList.add('active');
         document.getElementById('tabOrder').classList.remove('active');
       }
-      if(tab!=='order')alignForm46(true);
+      if(tab==='cancel'){
+        // Keep the announcement and both tabs visible after layout settles.
+        const bar=document.getElementById('timeNoticeBar');
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          if(!document.getElementById('pageCancel').getClientRects().length)return;
+          const gap=8;
+          const delta=bar.getBoundingClientRect().top-gap;
+          if(Math.abs(delta)>1)window.scrollTo({top:Math.max(0,scrollY+delta),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+        }));
+      }
       else if(currentEventKey!=='rules')alignForm46(false);
       else scrollToTop();
     }
@@ -2578,7 +2544,7 @@ setupCarousel('napShow','napDots',['回店吃飯','老店午後','廊下伸懶�
       if (isEventExpired()) {
         const curEv = globalActiveEvents.find(e => `${e.date}_${e.store}` === currentEventKey);
         if (curEv && !validEventDate(curEv.date)) {
-          timerEl.innerText = '⛔ 舊場次缺少年份，請管理員關閉後以完整日期重開';
+          timerEl.innerText = '舊場次缺少年份，請管理員關閉後以完整日期重開';
           if (submitBtn) { submitBtn.disabled = true; submitBtn.innerText = '🔒 場次日期待更新'; }
           return;
         }
@@ -3153,16 +3119,16 @@ setupCarousel('napShow','napDots',['回店吃飯','老店午後','廊下伸懶�
       if (state === 'error') {
         setAdminStaleV17(true);
         label.innerText = `⚠️ 暫時無法同步，${last}。畫面可能不是最新資料，後台操作已暫停；可按「重新同步後台」或等待下次自動重試。`;
-        label.style.color = '#b45309';
+        label.dataset.state = 'warning';
       } else if (state === 'expired') {
         label.innerText = '⚠️ 管理員登入已失效，請重新登入後取得最新訂單。';
-        label.style.color = '#b45309';
+        label.dataset.state = 'warning';
       } else if (state === 'paused') {
         label.innerText = `${last}。後台已關閉，自動更新暫停。`;
-        label.style.color = '#475569';
+        label.dataset.state = 'idle';
       } else {
         label.innerText = `✅ ${last}。後台開啟且分頁顯示時，每 30 秒自動更新。`;
-        label.style.color = '#15803d';
+        label.dataset.state = 'ready';
       }
     }
 
@@ -3956,8 +3922,7 @@ setupCarousel('napShow','napDots',['回店吃飯','老店午後','廊下伸懶�
   trigger.addEventListener('click',()=>{const willOpen=panel.hidden;closeAll(c);panel.hidden=!willOpen;trigger.setAttribute('aria-expanded',String(willOpen));if(willOpen){const selected=panel.querySelector('[aria-selected=true]');if(selected)panel.scrollTop+=selected.getBoundingClientRect().top-panel.getBoundingClientRect().top; if(input.id==='userDept')alignForm46(false);}});
   panel.querySelectorAll('.hdept-option').forEach(option=>option.addEventListener('click',()=>{
    input.value=option.dataset.value;label.textContent=option.dataset.value;
-   trigger.dataset.pet='true';
-   trigger.style.setProperty('--portrait-pos',getComputedStyle(option.querySelector('.dept-photo')).backgroundPosition);
+   trigger.dispatchEvent(new CustomEvent('department-selected',{bubbles:true,detail:option}));
    panel.querySelectorAll('.hdept-option').forEach(o=>{o.setAttribute('aria-selected',String(o===option));o.querySelector('.hdept-check')?.remove()});
    const tick=document.createElement('span');tick.className='hdept-check';tick.textContent='✓';option.appendChild(tick);
    panel.hidden=true;trigger.setAttribute('aria-expanded','false');trigger.focus();input.dispatchEvent(new Event('change',{bubbles:true}));
@@ -4081,98 +4046,4 @@ setupCarousel('napShow','napDots',['回店吃飯','老店午後','廊下伸懶�
   });
 })();
 </script>
-<canvas id="sea-petals" aria-hidden="true"></canvas><button type="button" id="sea-petals-toggle" aria-pressed="true" aria-label="暫停花瓣效果">花瓣：開</button><script>/* Petal animation: pointer-transparent, viewport-bounded, and paused offscreen. */
-(()=>{'use strict';
- const canvas=document.getElementById('sea-petals'),button=document.getElementById('sea-petals-toggle');
- if(!canvas||!button)return;
- const ctx=canvas.getContext('2d');if(!ctx){button.hidden=true;return;}
- const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
- let enabled=!reduced.matches,w=0,h=0,dpr=1,flakes=[],raf=0,last=0,painted=0;
- const content=document.querySelector('.nav-tabs');
- let clock=0;
- const typing=()=>document.activeElement?.matches('input,textarea,select,[contenteditable=true]');
- const count=()=>w<650?6:10;
- function make(i){return {lane:Math.random(),phase:Math.random()*6.28,size:5+Math.random()*3,speed:18+Math.random()*13,offset:(i+Math.random()*.6)/count()}}
- function resize(){
-  const bounds=content.getBoundingClientRect();
-  if(!bounds.width)return;
-  canvas.style.setProperty('left',bounds.left+'px','important');
-  canvas.style.setProperty('width',bounds.width+'px','important');
-  const width=bounds.width,height=canvas.clientHeight||window.innerHeight,ratio=Math.min(window.devicePixelRatio||1,2);
-  if(width===w&&height===h&&ratio===dpr)return;
-  w=width;h=height;dpr=ratio;
-  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
-  flakes.length=Math.min(flakes.length,count());
-  while(flakes.length<count()){const f=make(flakes.length);f.y=f.offset*(h+40);flakes.push(f);}
-
- }
- function clear(){ctx.clearRect(0,0,w,h);}
- function frame(time){
-  raf=0;if(!enabled||document.hidden)return;
-  raf=requestAnimationFrame(frame);if(time-painted<30)return;
-  const dt=Math.min(55,time-(last||time))/1000;clock+=dt;last=painted=time;clear();
- flakes.forEach((f,i)=>{
- f.y+=dt*f.speed;if(f.y>=h+40)f.y=0;const t=f.y/(h+40),angle=clock*1.35+f.phase;
- const inset=17+f.lane*Math.min(w*.11,86)+10*Math.sin(angle*.6)+5*Math.cos(angle);
- ctx.save();ctx.translate(i%2?w-inset:inset,t*(h+40)-20);
- ctx.rotate(f.phase+clock*.86+.6*Math.sin(angle));
- ctx.scale(f.size,f.size*(.65+.29*Math.sin(angle*1.34)));
- ctx.globalAlpha=Math.min(1,t*8,(1-t)*8)*.81;
- const g=ctx.createLinearGradient(-1,0,1,.45);
- g.addColorStop(0,'#edbf65');g.addColorStop(.36,'#fff6d6');g.addColorStop(.74,'#ffffff');g.addColorStop(1,'#dfebe2');
- ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-1,0);
- ctx.bezierCurveTo(-.55,-.36,.57,-.94,1,-.26);
- ctx.bezierCurveTo(1.33,.46,.24,.87,-1,0);
- ctx.shadowColor='#47757366';ctx.shadowBlur=3;ctx.shadowOffsetY=1;ctx.fill();
- ctx.shadowBlur=0;ctx.strokeStyle='#d3ad606b';ctx.lineWidth=.065;ctx.beginPath();ctx.moveTo(-.9,0);ctx.quadraticCurveTo(-.15,.1,.65,-.18);ctx.stroke();ctx.restore()
- });
- }
- document.addEventListener('focusin',()=>{if(typing())run()});
- document.addEventListener('focusout',()=>requestAnimationFrame(run));
- function run(){if(raf)cancelAnimationFrame(raf);raf=0;last=0;painted=0;button.setAttribute('aria-pressed',String(enabled));button.setAttribute('aria-label',enabled?'暫停花瓣效果':'開啟花瓣效果');button.textContent=enabled?'花瓣：開':'花瓣：關';if(enabled&&!document.hidden&&!typing())raf=requestAnimationFrame(frame);else clear();}
- button.addEventListener('click',()=>{enabled=!enabled;run();});
- window.addEventListener('resize',resize,{passive:true});document.addEventListener('visibilitychange',run);
- reduced.addEventListener('change',()=>{enabled=!reduced.matches;run();});
- window.addEventListener('beforeprint',()=>{if(raf)cancelAnimationFrame(raf);raf=0;clear();});window.addEventListener('afterprint',run);
- if(window.ResizeObserver)new ResizeObserver(resize).observe(content);
- resize();run();
-})();
-</script><script id="sea-floating-controls-position">
-(() => {
-  const footer = document.querySelector('.footer-bar');
-  if (!footer) return;
-  const placeControls = () => {
-    const rect = footer.getBoundingClientRect();
-    const visible = getComputedStyle(footer).display !== 'none' && rect.height > 0 &&
-      rect.top < window.innerHeight && rect.bottom > 0;
-    document.documentElement.style.setProperty('--sea-floating-bottom',
-      visible ? Math.max(18, window.innerHeight - rect.top + 20) + 'px' :
-        'calc(18px + env(safe-area-inset-bottom, 0px))');
-  };
-  new ResizeObserver(placeControls).observe(footer);
-  new MutationObserver(placeControls).observe(footer, {attributes: true, attributeFilter: ['style', 'class', 'hidden']});
-  window.addEventListener('resize', placeControls, {passive: true});
-  placeControls();
-})();
-</script><script>(()=>{document.querySelectorAll('.nav-tabs button').forEach(b=>b.addEventListener('click',()=>play(b)));
-function play(btn){
- btn.querySelectorAll('sea-bubble').forEach(n=>n.remove());
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const scale=btn.classList.contains("top-btn")?.85:Math.min(1.6,btn.clientWidth/175);
- const topKey=btn.classList.contains("top-btn");(topKey?[4,95,14,85,0,100]:[6,15,27,39,49,59,70,79,90,96]).forEach((x,j)=>{
- const el=document.createElement('sea-bubble'),d=[14,7,10,17,6,11,8,15,6,10][j]*scale;
- el.setAttribute('aria-hidden','true');
- el.style.cssText='display:block!important;pointer-events:none;position:absolute;z-index:20;left:'+x+'%;bottom:5%;width:'+d+'px;height:'+d+'px;border-radius:50%;border:1px solid #58abcac9;background:radial-gradient(circle at 29% 24%,white 0 9%,transparent 15%),radial-gradient(circle at 55% 44%,#ffffff18 34%,#88ddf695 68%,white 85%);box-shadow:inset 0 0 2px white,0 1px 3px #2a879860';
- btn.append(el);
- const frames=Array.from({length:25},(_,k)=>{
- const t=k/24;
- return {opacity:Math.min(1,t*7,(1-t)*2.7),transform:'translate(calc(-50% + '+Math.sin(t*6+j*2)*6+'px),-'+t*(76+j%4*13)*scale+'px) scale('+(0.56+.67*t)+')'}
- });
- const a=el.animate(frames,{duration:810+j%4*82,delay:j*77%245,fill:'both'});
- a.onfinish=a.oncancel=()=>el.remove()
- })
-}
-for(const b of document.querySelectorAll('.sea-top')){
-
- b.addEventListener('click',()=>play(b))
-}})();</script></body></html>
+</body></html>
